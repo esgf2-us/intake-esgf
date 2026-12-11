@@ -128,6 +128,9 @@ class ESGFProject(ABC):
         out += f".v{facets[self.id_facets()[-2]]}|{facets[self.id_facets()[-1]]}"
         return out
 
+    def __str__(self) -> str:
+        return self.__class__.__name__
+
 
 class CMIP6(ESGFProject):
     def __init__(self):
