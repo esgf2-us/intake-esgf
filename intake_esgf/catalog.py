@@ -1144,14 +1144,21 @@ def _fix_cmip5_file_info(df, infos):
                 "experiment",
                 "time_frequency",
                 "realm",
-                "cmor_table",
                 "ensemble",
                 "variable",
             ]
         ]
+        found = False
         for i, info in enumerate(infos):
             # The test for an info is if all its master_id facets are found in its 'path'
-            if all([token in str(info["path"]).lower() for token in tokens]):
+            path_parts = [p.lower() for p in info["path"].parts]
+            path_parts[-1] = path_parts[-1].split("_")[0]
+            if all([token in path_parts for token in tokens]):
                 infos[i]["dataset_id"] = row["key"]
+                found = True
+        if not found:
+            raise ValueError(
+                f"A problem was encoutered while fixing the CMIP5 file information for: {row['key']}"
+            )
     dataset_ids = {i: i for i in df["key"]}
     return infos, dataset_ids
