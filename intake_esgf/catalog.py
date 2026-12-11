@@ -1136,14 +1136,22 @@ def _fix_cmip5_file_info(df, infos):
     STAC and simply convert old response styles to something STAC-enough.
     """
     for _, row in df.iterrows():
+        tokens = [
+            row[t].lower()
+            for t in [
+                "institute",
+                "model",
+                "experiment",
+                "time_frequency",
+                "realm",
+                "cmor_table",
+                "ensemble",
+                "variable",
+            ]
+        ]
         for i, info in enumerate(infos):
-            # The test for an info is if all its 'key' elements are found in its 'path'
-            if all(
-                [
-                    token.lower() in str(info["path"]).lower()
-                    for token in row["key"].split(".")
-                ]
-            ):
+            # The test for an info is if all its master_id facets are found in its 'path'
+            if all([token in str(info["path"]).lower() for token in tokens]):
                 infos[i]["dataset_id"] = row["key"]
     dataset_ids = {i: i for i in df["key"]}
     return infos, dataset_ids
