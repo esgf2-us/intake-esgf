@@ -533,6 +533,10 @@ class ESGFCatalog:
             )
         index_infos = [info for index_info in index_infos for info in index_info]
 
+        # At this point, we need to fix the CMIP5 dataset_ids.
+        if str(self.project) == "CMIP5":
+            index_infos, dataset_ids = _fix_cmip5_file_info(self.df, index_infos)
+
         # Now we merge the access/validation information, but where the primary key is
         # not longer dataset_id, but rather the file path.
         combine_time = time.time()
@@ -1120,3 +1124,41 @@ def _warn_stac_cmip6(cat: ESGFCatalog, project: str) -> None:
             "fields. Temporarily, we recommend disabling these indices for work with CMIP6:\n"
             "intake_esgf.conf.set(indices={'discovery.east.esgf.io':False,'discovery.west.esgf.io': False})"
         )
+
+
+def _fix_cmip5_file_info(df, infos):
+    """
+    Hack the CMIP5 file info and dataset_id mapping.
+
+    I had a hack in place for search but only ever tested a single CMIP5 dataset. When you have many,
+    you only get 1 variable in the CMIP5 dataset (which is more like a table). This is ugly but at the
+    moment I cannot think of a better way to fix it. In the future, we should write intake-esgf to use
+    STAC and simply convert old response styles to something STAC-enough.
+    """
+    for _, row in df.iterrows():
+        tokens = [
+            row[t].lower()
+            for t in [
+                "institute",
+                "model",
+                "experiment",
+                "time_frequency",
+                "realm",
+                "ensemble",
+                "variable",
+            ]
+        ]
+        found = False
+        for i, info in enumerate(infos):
+            # The test for an info is if all its master_id facets are found in its 'path'
+            path_parts = [p.lower() for p in info["path"].parts]
+            path_parts[-1] = path_parts[-1].split("_")[0]
+            if all([token in path_parts for token in tokens]):
+                infos[i]["dataset_id"] = row["key"]
+                found = True
+        if not found:
+            raise ValueError(
+                f"A problem was encoutered while fixing the CMIP5 file information for: {row['key']}"
+            )
+    dataset_ids = {i: i for i in df["key"]}
+    return infos, dataset_ids

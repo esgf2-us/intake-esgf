@@ -31,12 +31,12 @@ def test_cmip5_download():
     intake_esgf.conf.set(no_indices=True, indices={"ESGF2-US-1.5-Catalog": True})
     cat = ESGFCatalog().search(
         project="CMIP5",
-        variable="areacella",
+        variable=["areacella", "sftlf"],
         experiment="rcp85",
         model="GFDL-CM3",
         ensemble="r0i0p0",
     )
     dsd = cat.to_dataset_dict()
-    assert len(dsd) == 1
+    assert len(dsd) == 2
     _, ds = next(iter(dsd.items()))
     assert "areacella" in ds
