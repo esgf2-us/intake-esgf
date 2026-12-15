@@ -1137,7 +1137,7 @@ def _fix_cmip5_file_info(df, infos):
     """
     for _, row in df.iterrows():
         tokens = [
-            row[t].lower()
+            row[t].lower().replace(".", "-")
             for t in [
                 "institute",
                 "model",
