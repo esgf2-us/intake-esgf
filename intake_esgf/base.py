@@ -618,7 +618,13 @@ def _verify_partial(
         logger.info(f"\x1b[91;20m{part_file=} could not be verified, skipping.\033[0m")
         return
     with open(part_file, "rb") as fin:
-        verified = hasher.verify(fin.read())
+        try:
+            verified = hasher.verify(fin.read())
+        except multihash.TruncationError:
+            logger.info(
+                f"\x1b[91;20m{part_file=} could not be verified, skipping.\033[0m"
+            )
+            return
     if not verified:
         logger.info(f"\x1b[91;20mHash error\033[0m {url}")
         fdl.truncate(0)  # start over, the data is corrupt
