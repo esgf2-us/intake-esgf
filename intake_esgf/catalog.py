@@ -877,9 +877,11 @@ class ESGFCatalog:
         names = [name for name in df.index.names if name != variant_facet]
         for lbl, grp in df.to_frame().reset_index().groupby(names):
             variant = grp.iloc[0][variant_facet]
-            q = " & ".join([f"({n} == '{v}')" for n, v in zip(names, lbl)])
-            q += f" & ({variant_facet} != '{variant}')"
-            self.df = self.df.drop(self.df.query(q).index)
+            # The facet values come from the index, so never evaluate them as an expression
+            remove = self.df[variant_facet] != variant
+            for name, value in zip(names, lbl):
+                remove &= self.df[name] == value
+            self.df = self.df.drop(self.df.index[remove])
         return self
 
     def session_log(self) -> str:

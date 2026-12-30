@@ -5,6 +5,7 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 import xarray as xr
 
@@ -84,8 +85,21 @@ def test_model_groups(catalog):
 # def test_remove_incomplete():
 #    pass
 
-# def test_remove_ensembles():
-#    pass
+
+def test_remove_ensembles(df_catalog):
+    cat = intake_esgf.ESGFCatalog()
+    # 2 members of 2 models, one with a quote in a facet value
+    dfs = []
+    for source_id in ["CanESM5", "it's"]:
+        for member_id in ["r2i1p1f1", "r1i1p1f1"]:
+            dfs.append(df_catalog.assign(source_id=source_id, member_id=member_id))
+    cat.df = pd.concat(dfs, ignore_index=True)
+    cat._set_project()
+    cat.remove_ensembles()
+    assert len(cat.df) == 4
+    assert set(cat.df["source_id"]) == {"CanESM5", "it's"}
+    assert set(cat.df["member_id"]) == {"r1i1p1f1"}
+    assert set(cat.df["variable_id"]) == {"tas", "gpp"}
 
 
 def test_session_log(catalog):
